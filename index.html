@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Happy Birthday, El! 🎉</title>
+  <style>
+    body {
+      margin: 0;
+      background: #fdf6f0;
+      font-family: 'Poppins', sans-serif;
+      overflow: hidden;
+    }
+    canvas#confetti {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .stage {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      z-index: 1;
+      position: relative;
+    }
+    .card {
+      background: white;
+      padding: 2rem 3rem;
+      border-radius: 1rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+      text-align: center;
+      animation: fadeIn 1.5s ease forwards;
+    }
+    h1 {
+      color: #ff69b4;
+      margin-bottom: 1rem;
+    }
+    .btn {
+      background: #ff69b4;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+    .btn:hover {
+      transform: scale(1.05);
+    }
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      justify-content: center;
+      align-items: center;
+      z-index: 2;
+    }
+    .modal.show {
+      display: flex;
+      animation: fadeIn 0.8s ease forwards;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 1rem;
+      padding: 1.5rem 2rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      text-align: center;
+      animation: popIn 0.6s ease forwards;
+    }
+    .gift {
+      font-size: 4rem;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+    .gift:hover {
+      transform: rotate(10deg) scale(1.2);
+    }
+    #giftMsg {
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1s ease, transform 1s ease, text-shadow 1.5s ease;
+      white-space: pre-line;
+    }
+    #giftMsg.show {
+      opacity: 1;
+      transform: translateY(0);
+      text-shadow: 0 0 8px rgba(255,105,180,0.6);
+      animation: sparkle 3s ease-in-out infinite;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0;}
+      to {opacity: 1;}
+    }
+    @keyframes popIn {
+      from {transform: scale(0.8); opacity: 0;}
+      to {transform: scale(1); opacity: 1;}
+    }
+    @keyframes sparkle {
+      0%, 100% { text-shadow: 0 0 8px rgba(255,105,180,0.6), 0 0 15px rgba(255,182,193,0.5); }
+      50% { text-shadow: 0 0 15px rgba(255,20,147,0.8), 0 0 25px rgba(255,182,193,0.9); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="stage">
+    <div class="card">
+      <h1>Happy Birthday, El! 🎂</h1>
+      <p>Eljie Bitoon-Albis — the prettiest, cutest, and most amazing woman ever. I love your smile, your laugh, your eyes, your mind, and everything about you. I love your soul. 💖</p>
+      <button class="btn" id="revealBtn">Open Your Surprise 🎁</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <h2>Message for El (Dajing) ✨</h2>
+          <p>Click the gift to reveal the short message.</p>
+        </div>
+        <button class="btn" id="closeModal">Close</button>
+      </div>
+
+      <div class="surprise-grid" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;justify-content:center;">
+        <div class="gift" id="gift" role="button" tabindex="0">🎁
+          <div style="font-size:14px;margin-top:8px;color:#999">Tap to unwrap</div>
+        </div>
+        <div style="max-width:420px;text-align:left;">
+          <h3 id="giftTitle">A little love note</h3>
+          <p id="giftMsg">Click the gift to see your message 💌</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- royalty-free piano audio (loops) -->
+  <audio id="bgMusic" loop preload="auto" src="https://cdn.pixabay.com/download/audio/2023/02/14/audio_1b3b28e04b.mp3?filename=romantic-piano-140900.mp3"></audio>
+
+  <script>
+    const $ = s => document.querySelector(s);
+    const gift = $('#gift');
+    const giftMsg = $('#giftMsg');
+    const giftTitle = $('#giftTitle');
+    const bgMusic = $('#bgMusic');
+
+    // Confetti setup
+    const canvas = document.getElementById('confetti');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = innerWidth;
+    let H = canvas.height = innerHeight;
+    const pieces = [];
+    function rand(min,max){return Math.random()*(max-min)+min}
+    function makePiece(){
+      return {
+        x: rand(0,W), y: rand(-H,0), r: rand(6,14), d: rand(2,6),
+        color: `hsl(${rand(0,360)} 85% ${rand(45,65)}%)`,
+        tilt: rand(-0.3,0.3), rot: rand(0,Math.PI*2)
+      }
+    }
+    for(let i=0;i<120;i++) pieces.push(makePiece());
+    function render(){
+      ctx.clearRect(0,0,W,H);
+      for(let p of pieces){
+        p.y += 1.6*p.d;
+        p.x += Math.sin(p.rot)*1.6;
+        p.rot += 0.02*p.tilt;
+        if(p.y>H+40){Object.assign(p, makePiece()); p.y=-40}
+        ctx.save();
+        ctx.translate(p.x,p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*0.6);
+        ctx.restore();
+      }
+      requestAnimationFrame(render);
+    }
+    render();
+    addEventListener('resize', ()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight});
+
+    // Modal show/hide with music fade
+    const modal = $('#modal');
+    const revealBtn = $('#revealBtn');
+    const closeModal = $('#closeModal');
+
+    revealBtn.addEventListener('click', ()=>{
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden','false');
+      fadeInMusic();
+      // optional: little confetti synced with music start
+      burstConfetti(20);
+    });
+    closeModal.addEventListener('click', ()=>{
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden','true');
+      fadeOutMusic();
+    });
+
+    function fadeInMusic(){
+      try{
+        // ensure volume in allowed range and increment to target (0.6)
+        bgMusic.volume = 0;
+        const target = 0.6;
+        bgMusic.play().catch(()=>{/* autoplay may be blocked; user gesture required — clicking revealBtn is a gesture */});
+        let v = 0;
+        const step = 0.05;
+        const fade = setInterval(()=>{
+          v = Math.min(target, +(v + step).toFixed(3));
+          bgMusic.volume = v;
+          if(v >= target){ clearInterval(fade); }
+        }, 200);
+      }catch(e){console.warn('fadeInMusic error', e)}
+    }
+
+    function fadeOutMusic(){
+      try{
+        // fade out gently but never set volume below 0
+        let v = Number(bgMusic.volume) || 0;
+        const step = 0.05;
+        const fade = setInterval(()=>{
+          if(v > 0){
+            v = Math.max(0, +(v - step).toFixed(3));
+            bgMusic.volume = v;
+          } else {
+            clearInterval(fade);
+            try{ bgMusic.pause(); }catch(e){}
+          }
+        }, 200);
+      }catch(e){console.warn('fadeOutMusic error', e)}
+    }
+
+    // Gift unwrap with fade + glow + sparkle
+    const compliments = [
+      'You light up every room you enter.',
+      'Your laugh is my favorite sound.',
+      'Your thoughts are beautiful and deep.',
+      'You are bold, brave, and brilliant.',
+      'To me, you are perfect — always.',
+      'I admire your heart, your mind, and your strength.'
+    ];
+
+    gift.addEventListener('click', ()=>{
+      const idx = Math.floor(Math.random()*compliments.length);
+      giftTitle.textContent = 'For Eljie — A note';
+      giftMsg.textContent = `${compliments[idx]}\n\nHappy Birthday, prettiest woman. I hope your day is as beautiful as you. Proud ako sa'yo lagi! Hoping for your success and happiness in life. God Bless always, Langga!`;
+      giftMsg.classList.add('show');
+      gift.style.pointerEvents='none';
+      burstConfetti(80);
+    });
+
+    // make gift keyboard accessible
+    gift.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); gift.click(); }});
+
+    function burstConfetti(count){
+      for(let i=0;i<count;i++){ const p=makePiece(); p.x=innerWidth/2 + rand(-120,120); p.y=innerHeight/2 + rand(-60,60); pieces.push(p) }
+      setTimeout(()=>{ for(let i=0;i<count;i++) pieces.shift(); },2200);
+    }
+
+    // accessibility: close modal with ESC
+    addEventListener('keydown', (e)=>{ if(e.key === 'Escape'){ if(modal.classList.contains('show')){ modal.classList.remove('show'); modal.setAttribute('aria-hidden','true'); fadeOutMusic(); } }});
+
+    // make sure music is paused when page unloads
+    addEventListener('pagehide', ()=>{ try{ bgMusic.pause(); }catch(e){} });
+
+  </script>
+</body>
+</html>
